@@ -1,0 +1,1 @@
+# diploma_work_vk_group
