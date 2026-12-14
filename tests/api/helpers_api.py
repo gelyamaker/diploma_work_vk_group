@@ -74,7 +74,7 @@ def check_has_upload_url_in_response(json_data: dict) -> None:
             "Внутри 'response' нет 'upload_url'."
 
 
-def add_data_for_deleting_story(story_id: int, owner_id: int,
+def add_data_for_deleting_story(owner_id: int, story_id: int,
                                 delete_story: dict) -> None:
     """
     Функция-хелпер. Заполняет данные для удаления истории.

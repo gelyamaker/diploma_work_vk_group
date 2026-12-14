@@ -5,7 +5,7 @@ from requests import Response
 
 
 class VkApi:
-    @allure.step("URL: {base_url}, токен авторизации {token}")
+    @allure.step("URL: {base_url}")
     def __init__(self, base_url: str, token: str) -> None:
         """
         Конструктор класса VkApi.
