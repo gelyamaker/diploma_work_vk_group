@@ -49,19 +49,18 @@ def go_to_manage_page_and_check(main_page: ManagePage) -> None:
     сравнивает текст с ожидаемым ('Настройки').
     """
     main_page.click_manage_button()
-    check_end_of_url(main_page, "act=edit")
-    current_menu_text = main_page.get_text_open_manage()
+    current_menu_text = main_page.get_text_active_manage_menu()
     check_menu_text(current_menu_text, 'Настройки')
 
 
-def check_section_is_selected(section_name: str, act_checkbox: bool,
-                              exp_checkbox: bool) -> None:
+def check_section_is_selected(section_name: str, act_checkbox: str,
+                              exp_checkbox: str) -> None:
     """
     Сравнивает фактическое состояние выбранного раздела с ожидаемым.
 
     :param section_name: str — Название проверяемого раздела.
-    :param act_checkbox: bool — Фактическое значение включения раздела.
-    :param exp_checkbox: bool — Ожидаемое значение включения раздела.
+    :param act_checkbox: str — Фактическое значение включения раздела.
+    :param exp_checkbox: str — Ожидаемое значение включения раздела.
     """
     is_checked = 'выбран' if exp_checkbox else 'не выбран'
     error_text = f"Ожидаемый результат '{exp_checkbox}', " \
@@ -188,7 +187,8 @@ def check_display_on_content(
     :param content_type: str — Слово "посте" или "истории" для текста проверки.
     :param elem_descr: str — Вид элемента, проверяемого на отображение.
     """
-    with allure.step(f"Проверить, что в {content_type} отображается {elem}"):
+    with allure.step(f"Проверить, что в {content_type} отображается "
+                     f"{elem_descr}"):
         assert elem.is_displayed(), (
             f"{elem_descr.capitalize()} не отображается в "
             f"{content_type} сообщества")

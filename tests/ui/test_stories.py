@@ -15,7 +15,7 @@ from tests.ui.helpers_ui import (check_display_on_screen, check_end_of_url,
 def test_delete_story_with_background(browser: WebDriver,
                                       test_data: DataProvider):
     """
-    Тест проверяет процесс поиска постов по тексту в сообществе.
+    Тест проверяет процесс удаления истории, состоящей из фона.
 
     :param browser: WebDriver —
         объект драйвера с авторизованным пользователем, переданный фикстурой.

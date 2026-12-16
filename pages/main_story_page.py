@@ -73,7 +73,7 @@ class MainStoryPage(BasePage):
         story_ring_selector = (
             'div[id^="community_avatar"]>div>div:not(:has(button))')
         try:
-            story_ring = WebDriverWait(self.__driver, 3).until(
+            story_ring = WebDriverWait(self.driver, 3).until(
                 EC.visibility_of_element_located(
                     (By.CSS_SELECTOR, story_ring_selector)))
         except TimeoutException:
@@ -141,7 +141,7 @@ class MainStoryPage(BasePage):
         volume_selector = ('//*[@aria-label="Карточка историй"]'
                            '//button[.//span[contains(., "звук")]]')
         try:
-            volume = WebDriverWait(self.__driver, 3).until(
+            volume = WebDriverWait(self.driver, 3).until(
                 EC.visibility_of_element_located(
                     (By.XPATH, volume_selector)))
         except TimeoutException:
@@ -195,7 +195,7 @@ class MainStoryPage(BasePage):
                            '//button[.//span[contains(., "menu")]]')
         button = self.wait.until(EC.element_to_be_clickable(
             (By.XPATH, button_selector)))
-        ActionChains(self.__driver).move_to_element(button).click().perform()
+        ActionChains(self.driver).move_to_element(button).click().perform()
 
         dropdown_menu_selector = ('//*[@role="dialog"][.//*[@role="button"]'
                                   '[.//span[contains(., "Удалить")]]]')
@@ -228,4 +228,4 @@ class MainStoryPage(BasePage):
         """
         delete_selector = '//button[.//span[contains(., "Продолжить")]]'
         self.wait.until(EC.element_to_be_clickable(
-            (By.CSS_SELECTOR, delete_selector))).click()
+            (By.XPATH, delete_selector))).click()

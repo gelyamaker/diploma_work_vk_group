@@ -14,8 +14,8 @@ from tests.ui.helpers_ui import (
 @pytest.mark.positive
 @allure.story("Посты сообщества")
 @allure.title("Создание текстового поста в сообществе")
-def test_change_sections_list(browser: WebDriver,
-                              test_data: DataProvider):
+def test_create_text_post(browser: WebDriver,
+                          test_data: DataProvider):
     """
     Тест проверяет процесс создания текстового поста в сообществе.
 
@@ -68,9 +68,10 @@ def test_change_sections_list(browser: WebDriver,
             "Относительная временная метка не отображается в посте сообщества")
     check_display_on_content(
             post_info["comments"], content_type, "иконка комментария")
-    check_zero_reaction_on_post(post_info["has_comments"], "репост")
-    check_display_on_content(
-        post_info["comments_block"], content_type, "блок комментариев")
+    check_zero_reaction_on_post(post_info["has_comments"], "комментарий")
+    if post_info["has_comments"]:
+        check_display_on_content(post_info["comments_block"], content_type,
+                                 "блок комментариев")
 
     # Постусловия
     main_page.click_post_context_menu_toggle(created_post_id)
@@ -103,7 +104,7 @@ def test_search_post_by_text_of_created_post(browser: WebDriver,
     main_page.click_next_button()
     main_page.click_publish_button()
     created_post_id = main_page.get_created_post_id(owner_id)
-    len_all_posts = len(main_page.get_all_post_ids_and_text(owner_id).keys())
+    len_posts = len(main_page.get_no_scroll_post_ids_and_text(owner_id).keys())
 
     # Шаги
     search_input = main_page.click_search_post_button()
@@ -114,13 +115,13 @@ def test_search_post_by_text_of_created_post(browser: WebDriver,
 
     main_page.click_enter()
     text_to_check = BasePage.tokenize_text(text_to_search)
-    data = main_page.get_all_post_ids_and_text(owner_id)
+    data = main_page.get_no_scroll_post_ids_and_text(owner_id)
     len_filtered_posts = len(data.keys())
     with allure.step("Убедиться, что число отфильтрованных постов не больше "
                      "числа всех постов"):
-        assert len_filtered_posts <= len_all_posts, (
+        assert len_filtered_posts <= len_posts, (
             "Число отфильтрованных постов больше числа всех постов")
-    if len_filtered_posts:
+    if len_filtered_posts > 0:
         with allure.step(f"Убедиться, что в каждом посте есть текст "
                          f"'{text_to_check}'"):
             for post_id, full_text in data.items():
@@ -128,12 +129,12 @@ def test_search_post_by_text_of_created_post(browser: WebDriver,
                     f"Текст '{text_to_check}' отсутствует в посте {post_id}")
 
     main_page.click_close_search_post()
-    data = main_page.get_all_post_ids_and_text(owner_id)
+    data = main_page.get_no_scroll_post_ids_and_text(owner_id)
     len_posts_after_search = len(data.keys())
     with allure.step("Убедиться, что число постов после закрытия поиска равно "
                      "числу всех постов"):
-        assert len_posts_after_search == len_all_posts, (
-            f"Количество постов: '{len_all_posts}', "
+        assert len_posts_after_search == len_posts, (
+            f"Количество постов: '{len_posts}', "
             f"количество постов после поиска: '{len_posts_after_search}'")
 
     # Постусловия

@@ -4,7 +4,6 @@ from selenium.webdriver import Keys, ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.wait import WebDriverWait
 from pages.base_page import BasePage
 
 
@@ -73,7 +72,7 @@ class MainPostPage(BasePage):
         text_field.click()
         text_field.send_keys(all_post_text)
 
-        text_in_field = self.__driver.find_element(
+        text_in_field = self.driver.find_element(
             By.CSS_SELECTOR, field_selector).text
         return text_in_field
 
@@ -105,39 +104,25 @@ class MainPostPage(BasePage):
         self.wait.until(EC.element_to_be_clickable(
             (By.CSS_SELECTOR, publish_button_selector))).click()
 
-    @allure.step("Получить идентификаторы всех постов с текстовым содержимым")
-    def get_all_post_ids_and_text(self, owner_id: int) -> dict:
+    @allure.step("Получить идентификаторы постов без скролла с текстовым "
+                 "содержимым")
+    def get_no_scroll_post_ids_and_text(self, owner_id: int) -> dict:
         """
-        Получает список с идентификаторами всех постов (ключи) и полным
-        текстовым содержимым постов (значения).
+        Получает список с идентификаторами постов (ключи) и полным
+        текстовым содержимым постов (значения) без скролла.
 
         :param owner_id: int — Идентификатор сообщества (со знаком -).
 
         :return: dict —
-            Словарь с идентификаторами всех постов (ключи) и полным текстовым
-            содержимым постов (значения).
-        """
-        return {}
-
-    def get_one_scroll_post_ids_and_text(self, owner_id: int) -> dict:
-        """
-        Получает список с идентификаторами всех постов (ключи) и полным
-        текстовым содержимым постов (значения).
-
-        :param owner_id: int — Идентификатор сообщества (со знаком -).
-
-        :return: dict —
-            Словарь с идентификаторами всех постов (ключи) и полным текстовым
-            содержимым постов (значения).
+            Словарь с идентификаторами постов (ключи) и полным текстовым
+            содержимым постов (значения) без скролла.
         """
         try:
-            posts = WebDriverWait(self.__driver, 5).until(
-                EC.visibility_of_all_elements_located(
+            posts = self.wait.until(EC.visibility_of_all_elements_located(
                     (By.CSS_SELECTOR, f'div[data-post-id^="{owner_id}"]')))
         except TimeoutException:
-            posts = None
-        if posts is None:
             return {}
+
         post_ids_and_text = {}
         for my_post in posts:
             data_post_id = my_post.get_attribute('data-post-id')
@@ -173,7 +158,7 @@ class MainPostPage(BasePage):
                     and_more_tracks_selector = (
                         '//*[@aria-label="название трека"]'
                         '//span[contains(., "и ещё")]')
-                    and_more = self.__driver.find_element(
+                    and_more = self.driver.find_element(
                         By.XPATH, and_more_tracks_selector)
                     if span_one_track:
                         # смотрим пост нового формата с 1 треком
@@ -184,7 +169,7 @@ class MainPostPage(BasePage):
                         button_and_more_selector = (
                             '//*[@aria-label="название трека"]'
                             '//div[.//span[contains(., "и ещё")]]')
-                        button_and_more = self.__driver.find_element(
+                        button_and_more = self.driver.find_element(
                             By.XPATH, button_and_more_selector)
                         button_and_more.click()
                         artist_song_selector = (
@@ -197,7 +182,7 @@ class MainPostPage(BasePage):
                         for elem in artist_song:
                             elem_text = self.tokenize(elem.text)
                             all_post_text = all_post_text + elem_text + ' '
-                        self.__driver.find_element(By.ID, 'box_layer').click()
+                        self.driver.find_element(By.ID, 'box_layer').click()
                     else:
                         # смотрим пост старого формата
                         show_more_selector = (
@@ -302,7 +287,7 @@ class MainPostPage(BasePage):
         title_link = title_element.get_attribute('href')
 
         post_content_selector = 'div[data-post-id$="297"] > div:nth-child(2)'
-        post_content = self.__driver.find_element(
+        post_content = self.driver.find_element(
             By.CSS_SELECTOR, post_content_selector)
 
         likes_selector = '[aria-label$="реакцию «Лайк»"]'
@@ -317,7 +302,7 @@ class MainPostPage(BasePage):
         date = my_post.find_element(
             By.CSS_SELECTOR, f'[href$="{post_id}"]').text
         comments_selector = '[role="button"][aria-label*="комментари"]'
-        comments = my_post.find_element(By.CLASS_NAME, comments_selector)
+        comments = my_post.find_element(By.CSS_SELECTOR, comments_selector)
         num_of_comments = int(reposts_aria_label.split(' ')[0])
         has_comments = True if num_of_comments > 0 else False
         comments_block = None
@@ -397,7 +382,7 @@ class MainPostPage(BasePage):
         text_field.click()
         text_field.send_keys(all_post_text)
 
-        text_in_field = self.__driver.find_element(
+        text_in_field = self.driver.find_element(
             By.CSS_SELECTOR, field_selector).text
         return text_in_field
 
@@ -420,7 +405,7 @@ class MainPostPage(BasePage):
             '[data-testid="community-tabs-search-input"] button svg')
         close_icon = self.wait.until(EC.element_to_be_clickable(
             (By.CSS_SELECTOR, close_selector)))
-        ActionChains(self.__driver).move_to_element(
+        ActionChains(self.driver).move_to_element(
             close_icon).click().perform()
         search_selector = '[data-testid="community-tabs-search-button"] path'
         self.wait.until(EC.visibility_of_element_located(

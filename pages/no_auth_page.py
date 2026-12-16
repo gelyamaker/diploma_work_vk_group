@@ -1,7 +1,6 @@
 import allure
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webelement import WebElement
-from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from pages.base_page import BasePage
 
@@ -12,6 +11,16 @@ class NoAuthPage(BasePage):
     от неавторизованного пользователя.
     Наследует все методы класса BasePage.
     """
+    HEADER_SELECTOR = '[data-testid="group-header"]'
+    CONTENT_SELECTOR = 'div:has(>[data-testid="group-header"]) + div > div'
+    POSTS_AREA_SELECTOR = 'div:has(>div>[class="WallLegacy"]) #group_wall'
+
+    @allure.step("Открытие страницы сообщества")
+    def open_no_auth(self):
+        """
+        Открывает страницу сообщества через главную страницу.
+        """
+        self.driver.get(self.url)
 
     @allure.step("Получить шапку сообщества")
     def get_header(self) -> WebElement:
@@ -20,9 +29,8 @@ class NoAuthPage(BasePage):
 
         :return: WebElement — Веб-элемент шапки сообщества.
         """
-        selector = '[data-testid="group-header"]'
-        header = self.wait.until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, selector)))
+        header = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR, self.HEADER_SELECTOR)))
         return header
 
     @allure.step("Получить ссылку на аватар сообщества или "
@@ -34,11 +42,9 @@ class NoAuthPage(BasePage):
 
         :return: str — Ссылка на аватар сообщества.
         """
-        header_wait = WebDriverWait(self.get_header(), 10)
-        selector = '[id^="community_avatar"] > img'
-
-        avatar = header_wait.until(EC.presence_of_element_located(
-            (By.CSS_SELECTOR, selector)))
+        avatar = self.wait.until(EC.presence_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.HEADER_SELECTOR} [id^="community_avatar"] > img')))
         return avatar.get_attribute('src') or ''
 
     @allure.step("Получить область обложки сообщества")
@@ -49,10 +55,9 @@ class NoAuthPage(BasePage):
 
         :return: WebElement — Веб-элемент области для обложки сообщества.
         """
-        header_wait = WebDriverWait(self.get_header(), 10)
-        selector = '[data-testid="communityheader_cover"]'
-        cover_photo_area = header_wait.until(
-            EC.visibility_of_element_located((By.CSS_SELECTOR, selector)))
+        cover_photo_area = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.HEADER_SELECTOR} [data-testid="communityheader_cover"]')))
         return cover_photo_area
 
     @allure.step("Получить название в шапке сообщества")
@@ -62,10 +67,9 @@ class NoAuthPage(BasePage):
 
         :return: str — Название сообщества.
         """
-        header_wait = WebDriverWait(self.get_header(), 10)
-        selector = '[data-testid="group-name"]'
-        title = header_wait.until(EC.visibility_of_element_located(
-            (By.CSS_SELECTOR, selector)))
+        title = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.HEADER_SELECTOR} [data-testid="group-name"]')))
         return title.text
 
     @allure.step("Получить количество подписчиков в шапке сообщества")
@@ -75,10 +79,9 @@ class NoAuthPage(BasePage):
 
         :return: str — Количество подписчиков.
         """
-        header_wait = WebDriverWait(self.get_header(), 10)
-        selector = '.vkui-padding-block-start'
-        subscribers = header_wait.until(EC.visibility_of_element_located(
-            (By.CSS_SELECTOR, selector)))
+        header_xpath = '//*[@data-testid="group-header"]'
+        subscribers = self.wait.until(EC.visibility_of_element_located(
+            (By.XPATH, f'{header_xpath}//*[contains(., "подписчик")][b]')))
         return subscribers.text
 
     def get_subscribe_button_in_header(self, btn_text: str) -> str:
@@ -92,10 +95,8 @@ class NoAuthPage(BasePage):
         :return: str — Текст кнопки для подписки на сообщество.
         """
         with allure.step(f"Получить кнопку '{btn_text}' в шапке сообщества"):
-            header_wait = WebDriverWait(self.get_header(), 10)
-            selector = '.vkuiButton__in'
-            subscribe_btn = header_wait.until(EC.visibility_of_element_located(
-                (By.CSS_SELECTOR, selector)))
+            subscribe_btn = self.wait.until(EC.visibility_of_element_located(
+                (By.XPATH, f'//button[contains(., "{btn_text}")]')))
         return subscribe_btn.text
 
     @allure.step("Получить основную часть сообщества")
@@ -105,9 +106,8 @@ class NoAuthPage(BasePage):
 
         :return: WebElement — Веб-элемент основной части сообщества.
         """
-        content_selector = 'div:has(> [data-testid="group-header"]) + div'
         content = self.wait.until(EC.visibility_of_element_located(
-            (By.CSS_SELECTOR, content_selector)))
+            (By.CSS_SELECTOR, self.CONTENT_SELECTOR)))
         return content
 
     @allure.step("Получить область постов сообщества слева в основной части "
@@ -119,11 +119,8 @@ class NoAuthPage(BasePage):
         :return: WebElement —
             Веб-элемент области постов в основной части сообщества.
         """
-        content_wait = WebDriverWait(self.get_content(), 10)
-        selector = 'group_wall'
-        elements = content_wait.until(
-            EC.visibility_of_all_elements_located((By.ID, selector)))
-        posts_area = elements[0]
+        posts_area = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR, self.POSTS_AREA_SELECTOR)))
         return posts_area
 
     @allure.step("Получить информацию об отображении в области постов текста "
@@ -137,16 +134,13 @@ class NoAuthPage(BasePage):
             Список полученных элементов (текст ссылки на посты сообщества и
             кнопка поиска постов).
         """
-        posts_area = self.get_posts_area_in_content()
-        posts_area_wait = WebDriverWait(posts_area, 10)
-        posts_title_selector = '[data-testid="tab_content_own"]'
-        posts_title_elem = posts_area_wait.until(
-            EC.visibility_of_element_located(
-                (By.CSS_SELECTOR, posts_title_selector)))
+        posts_title_elem = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.POSTS_AREA_SELECTOR} [data-testid="tab_content_own"]')))
         posts_title = posts_title_elem.text
-        search_button = posts_area_wait.until(
-            EC.visibility_of_element_located(
-                (By.CLASS_NAME, 'ui_tab_search_icon')))
+        search_button = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.POSTS_AREA_SELECTOR} .ui_tab_search_icon')))
         return [posts_title, search_button]
 
     @allure.step("Получить информацию о посте: отображение лайков, "
@@ -163,18 +157,18 @@ class NoAuthPage(BasePage):
             Список полученных элементов (блок лайков, блок репостов, текст
             даты публикации и блок комментариев).
         """
-        posts_area_wait = WebDriverWait(self.get_posts_area_in_content(), 10)
-
-        my_post = posts_area_wait.until(EC.visibility_of_element_located(
-            (By.ID, f'post{owner_id}_{post_id}')))
+        my_post = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.POSTS_AREA_SELECTOR} #post{owner_id}_{post_id}')))
         likes_selector = '[aria-label="Отправить реакцию «Лайк»"]'
         likes = my_post.find_element(By.CSS_SELECTOR, likes_selector)
         reposts_selector = '[title="Поделиться"]'
         reposts = my_post.find_element(By.CSS_SELECTOR, reposts_selector)
         date_selector = '[data-testid="post_date_block_preview"]'
         date = my_post.find_element(By.CSS_SELECTOR, date_selector).text
-        comments_selector = 'replies_list'
-        comments = my_post.find_element(By.CLASS_NAME, comments_selector)
+        comments_block = my_post.find_elements(By.CLASS_NAME, 'reply')
+        comments = comments_block[0] if comments_block else None
+
         return [likes, reposts, date, comments]
 
     @allure.step("Получить подробную информацию о сообществе справа в "
@@ -187,13 +181,9 @@ class NoAuthPage(BasePage):
         :return: WebElement — Веб-элемент блока подробной информации в основной
         части сообщества.
         """
-        content_wait = WebDriverWait(self.get_content(), 10)
-        selector = '.vkuiSplitCol__host'
-        elements = content_wait.until(
-            EC.visibility_of_all_elements_located((By.CSS_SELECTOR, selector)))
-        main_info = elements[1]
-        add_info = main_info.find_element(
-            By.CSS_SELECTOR, '[data-testid="group-info-more-info"]')
+        add_info = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.CONTENT_SELECTOR} [data-testid="group-info-more-info"]')))
         return add_info
 
     @allure.step("Получить тексты о невидимости постов в закрытом сообществе")
@@ -206,7 +196,7 @@ class NoAuthPage(BasePage):
             Список полученных элементов (строки, появляющиеся в блоке постов
             закрытого сообщества).
         """
-        selector = '[data-testid="closed-group-block"'
+        selector = '[data-testid="closed-group-block"]'
         posts_section = self.wait.until(
             EC.visibility_of_element_located((By.CSS_SELECTOR, selector)))
         text1 = posts_section.find_element(

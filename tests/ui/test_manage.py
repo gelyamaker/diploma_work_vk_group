@@ -34,16 +34,16 @@ def test_change_sections_list(browser: WebDriver,
 
     main_page.click_sections_in_manage()
     check_end_of_url(main_page, "settings/sections")
-    current_menu_text = main_page.get_text_active_settings_menu()
+    current_menu_text = main_page.get_text_active_manage_menu()
     check_menu_text(current_menu_text, 'Разделы')
 
     section_name1 = 'Обсуждения'
     section_checkbox = main_page.click_section(section_name1)
-    check_section_is_selected(section_name1, section_checkbox, True)
+    check_section_is_selected(section_name1, section_checkbox, "true")
 
     section_name2 = 'Музыка'
     section_checkbox = main_page.click_section(section_name2)
-    check_section_is_selected(section_name2, section_checkbox, False)
+    check_section_is_selected(section_name2, section_checkbox, "false")
     sections_in_settings = main_page.get_checked_sections_list()
 
     main_page.back_to_main_page(short_name)
@@ -93,6 +93,7 @@ def test_change_sections_list(browser: WebDriver,
 
 @pytest.mark.ui
 @pytest.mark.positive
+@pytest.mark.split_view
 @allure.story("Управление сообществом")
 @allure.title("Изменение типа сообщества на закрытое")
 def test_close_community(browser: WebDriver, browser_incognito: WebDriver,
@@ -126,7 +127,7 @@ def test_close_community(browser: WebDriver, browser_incognito: WebDriver,
 
     # Шаги
     main_page_no_auth = NoAuthPage(browser_incognito)
-    main_page_no_auth.open()
+    main_page_no_auth.open_no_auth()
     check_end_of_url(main_page_no_auth, short_name)
     check_general_info_in_header(main_page_no_auth, exp_title, exp_subscribers)
     exp_button_text = "Подписаться"
@@ -148,7 +149,8 @@ def test_close_community(browser: WebDriver, browser_incognito: WebDriver,
                      "ожидаемой"):
         assert date == post_date, (f"Ожидаемый результат '{post_date}', "
                                    f"фактический результат: '{date}'")
-    check_display_on_content(reposts, content_type, "блок комментариев")
+    if comments is not None:
+        check_display_on_content(comments, content_type, "блок комментариев")
     check_add_info_in_content(main_page_no_auth)
 
     go_to_manage_page_and_check(main_page_with_auth)

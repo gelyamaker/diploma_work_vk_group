@@ -28,10 +28,13 @@
 - json
 
 ### Структура:
-- ./test - тесты
+- ./tests - тесты
 - ./pages - описание страниц для UI
 - ./api - хелперы для работы с API
-- ./configuration - провайдер настроек
-  - test_config.ini - настройки для тестов
+- ./configuration - конфигурации
+  - config_provider - провайдер настроек
+- ./files - список файлов
+  - video_story.mp4 - видео для публикации истории
 - ./testdata - провайдер тестовых данных
-  - test_data_example.json - образец файла test_data.json с пустыми значениями.
+- test_config.ini - настройки для тестов
+- test_data_example.json - образец файла test_data.json с пустыми значениями.

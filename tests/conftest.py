@@ -7,10 +7,13 @@ from api.vk_api import VkApi
 
 
 @pytest.fixture
-def browser():
+def browser(request: pytest.FixtureRequest):
     """
     Фикстура для инициализации и завершения работы браузера с авторизацией
     пользователя.
+
+    :param request: pytest.FixtureRequest —
+        паспорт текущего теста с доступом к внутренностям pytest.
     """
     with allure.step("Открыть и настроить браузер с авторизацией "
                      "пользователя"):
@@ -18,7 +21,24 @@ def browser():
         auth_options.add_argument(
             r"--user-data-dir="
             r"C:\Users\Admin\Desktop\diploma_work_vk_group\selenium_profile")
+
+        # Убираем экраны первого запуска и синхронизации
+        auth_options.add_argument("--no-first-run")
+        auth_options.add_argument("--disable-sync")
+
+        # Скрываем маркер автоматизации (важно для VK)
+        auth_options.add_argument("--disable-blink-features=AutomationControlled")
+        auth_options.add_experimental_option("excludeSwitches", ["enable-automation"])
+        auth_options.add_experimental_option("useAutomationExtension", False)
+
         browser = webdriver.Chrome(options=auth_options)
+
+        if request.node.get_closest_marker("split_view"):
+            w = browser.execute_script("return window.screen.availWidth")
+            h = browser.execute_script("return window.screen.availHeight")
+            browser.set_window_rect(x=0, y=0, width=w // 2, height=h)
+        else:
+            browser.maximize_window()
 
         yield browser
 
@@ -27,16 +47,25 @@ def browser():
 
 
 @pytest.fixture
-def browser_incognito():
+def browser_incognito(request: pytest.FixtureRequest):
     """
     Фикстура для инициализации и завершения работы браузера в режиме инкогнито.
+
+    :param request: pytest.FixtureRequest —
+        паспорт текущего теста с доступом к внутренностям pytest.
     """
     with allure.step("Открыть и настроить браузер в режиме инкогнито"):
 
         incognito_options = webdriver.ChromeOptions()
         incognito_options.add_argument("--incognito")
         browser = webdriver.Chrome(options=incognito_options)
-        browser.maximize_window()
+
+        if request.node.get_closest_marker("split_view"):
+            w = browser.execute_script("return window.screen.availWidth")
+            h = browser.execute_script("return window.screen.availHeight")
+            browser.set_window_rect(x=w // 2, y=0, width=w // 2, height=h)
+        else:
+            browser.maximize_window()
 
         yield browser
 

@@ -1,7 +1,6 @@
 import allure
 from selenium.webdriver import ActionChains
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from pages.base_page import BasePage
 
@@ -12,6 +11,8 @@ class ManagePage(BasePage):
     сообществом от администратора группы.
     Наследует все методы класса BasePage.
     """
+    ACTIVE_MANAGE_MENU = (By.CSS_SELECTOR, '[data-sublist-id]:not(.unshown)')
+    SECTIONS_MENU = (By.ID, "ui_rmenu_sections")
 
     @allure.step("Нажать на кнопку 'Управление'")
     def click_manage_button(self) -> None:
@@ -20,61 +21,61 @@ class ManagePage(BasePage):
         """
         self.wait.until(EC.element_to_be_clickable(
             (By.ID, "manage_menu_manage"))).click()
+        self.wait.until(EC.visibility_of_element_located(
+            (By.ID, "narrow_column")))
 
-    @allure.step("Получить текст элемента меню управления сообществом при "
-                 "открытии")
-    def get_text_open_manage(self) -> str:
+    @allure.step("Получить текст активного элемента меню управления "
+                 "после нажатия")
+    def get_text_active_manage_menu(self) -> str:
         """
-        Возвращает текст заголовка меню после нажатия на "Управление".
+        Возвращает текст активного элемента меню управления после нажатия на
+        элемент.
 
-        :return: str — Текст заголовка меню после нажатия на "Управление".
+        :return: str — Текст активного элемента меню управления.
         """
+        elems = self.driver.find_elements(
+            By.CSS_SELECTOR, '[aria-current="page"]')
+        if elems:
+            return elems[0].text
+
         elem = self.wait.until(EC.visibility_of_element_located(
-            (By.CSS_SELECTOR, '[data-sublist-id]:not(.unshown)')))
-        actual_tab = elem.get_attribute('data-sublist-id')
+            self.ACTIVE_MANAGE_MENU))
+        actual_tab_name = elem.get_attribute('data-sublist-id')
 
-        selector = f'[href$="act={actual_tab}"] .ui_rmenu_label-text'
-        return self.__driver.find_element(By.CSS_SELECTOR, selector).text
+        tab_selector = f'#ui_rmenu_{actual_tab_name} .ui_rmenu_label-text'
+        actual_tab = self.driver.find_element(By.CSS_SELECTOR, tab_selector)
+        return actual_tab.text
 
     @allure.step("Нажать на кнопку 'Разделы'")
     def click_sections_in_manage(self) -> None:
         """
         Нажимает на кнопку "Разделы" в настройках сообщества.
         """
-        self.wait.until(EC.element_to_be_clickable(
-            (By.ID, "ui_rmenu_sections"))).click()
+        self.wait.until(EC.element_to_be_clickable(self.SECTIONS_MENU)).click()
+        self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR, '[title="Разделы"]')))
 
-    @allure.step("Получить текст активного элемента меню настроек "
-                 "после нажатия")
-    def get_text_active_settings_menu(self) -> str:
-        """
-        Возвращает текст активного элемента меню настроек после нажатия на
-        элемент.
-
-        :return: str — Текст активного элемента меню настроек.
-        """
-        elem = self.wait.until(EC.visibility_of_element_located(
-            (By.CSS_SELECTOR, '[aria-current="page"]')))
-        return elem.text
-
-    def click_section(self, section: str) -> bool:
+    @allure.step("Нажать на раздел {section}")
+    def click_section(self, section: str) -> str:
         """
         Нажимает на один из переключателей и возвращает его статус
         (True - включен или False - выключен).
 
         :param section: str — Название раздела, который нужно переключить.
 
-        :return: bool —
-            Значение измененного раздела (True - включен или False - выключен).
+        :return: str —
+            Значение измененного раздела ("true" - включен или
+            "false" - выключен).
         """
-        with allure.step(f"Нажать на раздел '{section}'"):
-            selector = ('//*[@role="listitem"]'
-                        f'[.//*[contains(text(), "{section}")]]'
-                        '//*[@role="switch"]')
-            elem = self.wait.until(EC.element_to_be_clickable(
-                (By.XPATH, selector)))
-            elem.click()
-        return elem.is_selected()
+        parent_selector = ('//*[@role="listitem"]'
+                           f'[.//*[contains(text(), "{section}")]]')
+        selector = (By.XPATH, f'{parent_selector}//label')
+        elem = self.wait.until(EC.element_to_be_clickable(selector))
+        elem.click()
+        input_switch = self.wait.until(EC.presence_of_element_located(
+            (By.XPATH, f'{parent_selector}//*[@role="switch"]')
+        ))
+        return input_switch.get_attribute("aria-checked")
 
     @allure.step("Получить список выбранных разделов в Настройках без "
                  "Контактов и Материалов")
@@ -93,10 +94,9 @@ class ManagePage(BasePage):
 
         for section in list_of_sections:
             section_text = section.find_element(
-                By.CLASS_NAME, 'vkuiTypography__normalize').text
-            norm_text = BasePage.tokenize_text(section_text)
-            if norm_text not in ['Контакты', 'Материалы']:
-                checked_sections.append(norm_text)
+                By.CLASS_NAME, 'vkuiTypography__normalize').text.strip()
+            if section_text not in ['Контакты', 'Материалы']:
+                checked_sections.append(section_text)
         return checked_sections
 
     @allure.step("Вернуться на главную страницу сообщества")
@@ -107,7 +107,9 @@ class ManagePage(BasePage):
         :param short_name: str — Короткое имя сообщества.
         """
         self.wait.until(EC.element_to_be_clickable(
-            (By.CSS_SELECTOR, f'section [href="/{short_name}"]'))).click()
+            (By.CSS_SELECTOR, f'#page_body [href="/{short_name}"]')
+        )).click()
+        self.wait.until(EC.visibility_of_element_located((By.ID, 'group')))
 
     @allure.step("Получить список разделов на главной странице сообщества")
     def get_sections_list(self) -> list[str]:
@@ -122,9 +124,7 @@ class ManagePage(BasePage):
         list_of_sections = self.wait.until(
             EC.visibility_of_all_elements_located((By.XPATH, selector)))
         for section in list_of_sections:
-            text = section.find_element(
-                By.CLASS_NAME, 'vkuiTypography__normalize').text
-            main_page_sections.append(text)
+            main_page_sections.append(section.text)
         return main_page_sections
 
     @allure.step("Нажать на кнопку 'Разделы' на главной странице сообщества")
@@ -164,12 +164,13 @@ class ManagePage(BasePage):
             get_checked_sections_list().
         """
         if len(sections_list) > 6:
-            selector = '[role="dialog"] .vkuiHorizontalScroll__host > button'
-            hover_elem = self.wait.until(
-                EC.visibility_of_element_located((By.CSS_SELECTOR, selector)))
-            ActionChains(self.__driver).move_to_element(hover_elem).perform()
+            parent = '[role="dialog"]'
+            scroller = self.wait.until(EC.presence_of_element_located(
+                (By.CSS_SELECTOR, f'{parent} .vkuiHorizontalScroll__host')))
+            ActionChains(self.driver).move_to_element(scroller).perform()
+
             self.wait.until(EC.element_to_be_clickable(
-                (By.CSS_SELECTOR, selector))).click()
+                (By.CSS_SELECTOR, f'{parent} button'))).click()
 
     @allure.step("Получить список разделов в подробной информации")
     def get_sections_in_add_info(self) -> list[str]:
@@ -183,8 +184,7 @@ class ManagePage(BasePage):
         selector = '[role="dialog"] .vkuiHorizontalScroll__inWrapper'
         parent_elem = self.wait.until(
             EC.visibility_of_element_located((By.CSS_SELECTOR, selector)))
-        list_of_sections = parent_elem.find_elements(
-            By.CLASS_NAME, 'vkuiTypography__host')
+        list_of_sections = parent_elem.find_elements(By.TAG_NAME, 'a')
         for section in list_of_sections:
             add_info_sections.append(section.text)
         return add_info_sections
@@ -197,6 +197,7 @@ class ManagePage(BasePage):
         selector = '//*[@role="button"][.//span[text()="Закрыть"]]'
         self.wait.until(
             EC.element_to_be_clickable((By.XPATH, selector))).click()
+        self.wait.until(EC.visibility_of_element_located((By.ID, 'group')))
 
     @allure.step("Нажать на актуальный тип сообщества")
     def click_actual_type_of_community(self) -> list[str]:
@@ -210,11 +211,12 @@ class ManagePage(BasePage):
             (By.CLASS_NAME, 'idd_selected_value'))).click()
         types_of_groups = []
         elems = self.wait.until(EC.presence_of_all_elements_located(
-            (By.CSS_SELECTOR, '.idd_popup .idd_item_name')))
+            (By.CLASS_NAME, 'idd_item_name')))
         for elem in elems:
             types_of_groups.append(elem.text)
         return types_of_groups
 
+    @allure.step("Выбрать тип сообщества {community_type}")
     def select_community_type(self, community_type: str) -> None:
         """
         Нажимает на кнопку типа сообщества, который нужно выбрать.
@@ -222,11 +224,10 @@ class ManagePage(BasePage):
         :param community_type: str —
             Название типа сообщества, который нужно выбрать.
         """
-        with (allure.step(f"Выбрать тип сообщества '{community_type}'")):
-            selector = (
-                f'//div[@class="idd_item_name"][text()="{community_type}"]')
-            self.wait.until(EC.element_to_be_clickable(
-                (By.XPATH, selector))).click()
+        selector = (
+            f'//div[@class="idd_item_name"][text()="{community_type}"]')
+        self.wait.until(EC.element_to_be_clickable(
+            (By.XPATH, selector))).click()
 
     @allure.step("Получить выбранный тип сообщества")
     def get_selected_type_of_community(self) -> str:
@@ -235,8 +236,8 @@ class ManagePage(BasePage):
 
         :return: str — Название выбранного типа сообщества.
         """
-        actual_type = self.wait.until(EC.element_to_be_clickable(
-            (By.CLASS_NAME, 'idd_selected_value'))).click()
+        actual_type = self.wait.until(EC.visibility_of_element_located(
+            (By.CLASS_NAME, 'idd_selected_value')))
         return actual_type.text
 
     @allure.step("Нажать на кнопку 'Сохранить' в основной информации "
@@ -248,17 +249,13 @@ class ManagePage(BasePage):
 
         :return: str — Текст сообщения об успешном сохранении изменений.
         """
-        parent_selector = '//div[@class="page_block"]' \
-                          '[.//*[contains(text(), "Основная информация")]]'
-        parent = self.wait.until(
-            EC.visibility_of_element_located((By.XPATH, parent_selector)))
+        selector = ('//div[@class="page_block"]'
+                    '[.//*[contains(text(), "Основная информация")]]//button')
+        self.wait.until(EC.element_to_be_clickable(
+            (By.XPATH, selector))).click()
 
-        parent_driver = WebDriverWait(parent, 10)
-        parent_driver.until(EC.element_to_be_clickable(
-            (By.CLASS_NAME, "FlatButton"))).click()
-
-        elem = parent_driver.until(
-            EC.visibility_of_element_located((By.CLASS_NAME, 'msg_text')))
+        elem = self.wait.until(EC.visibility_of_element_located(
+            (By.CLASS_NAME, 'msg_text')))
         return elem.text
 
     @allure.step("Получить текст из секции, информирующей о типе сообщества")
@@ -274,5 +271,4 @@ class ManagePage(BasePage):
             f'//section[.//*[contains(text(), "{community_type}")]]')
         section = self.wait.until(
             EC.visibility_of_element_located((By.XPATH, section_selector)))
-        section_text = section.find_element(By.TAG_NAME, 'span').text
-        return BasePage.tokenize_text(section_text)
+        return section.text.strip()
