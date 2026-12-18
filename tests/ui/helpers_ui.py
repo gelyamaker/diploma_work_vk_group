@@ -222,17 +222,19 @@ def check_main_info_on_content(
             f"Ссылка названия сообщества не содержит '{short_name}'")
 
 
-def check_zero_reaction_on_post(is_reacted: bool, elem_descr: str) -> None:
+def check_zero_reaction_on_post(
+        post_id: int, is_reacted: bool, elem_descr: str) -> None:
     """
     Проверяет, что в только что созданном посте сообщества нет реакции.
 
+    :param post_id: int — Идентификатор поста.
     :param is_reacted: bool — Значение наличия или отсутствия реакции в посте.
     :param elem_descr: str — Вид элемента, проверяемого на отображение.
     """
-    with allure.step(f"Проверить, что в только что созданном посте "
+    with allure.step(f"Проверить, что в только что созданном посте {post_id} "
                      f"возле знака '{elem_descr}' нет числа"):
         assert not is_reacted, (
-            f"В только что созданном посте есть {elem_descr}")
+            f"В только что созданном посте {post_id} есть {elem_descr}.")
 
 
 def check_field_text_input(exp_text: str, act_text: str) -> None:

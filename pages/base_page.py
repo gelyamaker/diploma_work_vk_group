@@ -1,4 +1,3 @@
-import re
 import allure
 from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.common.by import By
@@ -56,17 +55,3 @@ class BasePage:
         :return: str — Текущий URL.
         """
         return self.driver.current_url
-
-    @staticmethod
-    @allure.step("Нормализовать полученный текст")
-    def tokenize_text(text: str) -> str:
-        """
-        Заменяет любые небуквенные и нецифровые символы на обычный пробел, а
-        затем убирает лишние пробелы.
-
-        :param text: str — Исходный текст.
-
-        :return: str  — Текст без неразрывных пробелов.
-        """
-        cleaned = re.sub(r"[^a-zA-Zа-яА-ЯёЁ0-9]+", " ", text.lower())
-        return cleaned.strip()

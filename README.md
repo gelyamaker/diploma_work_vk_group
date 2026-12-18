@@ -1,6 +1,8 @@
 # diploma_work_vk_group
 
 ## Автоматизация тестирования на Python (Сообщество ВКонтакте)
+### Отчет о работе
+https://angelina-study-skypro.yonote.ru/share/350ba7da-96f5-4673-bc94-fa5cf7715559
 
 ### Шаги:
 1. Склонировать проект `git clone https://github.com/gelyamaker/diploma_work_vk_group.git`
@@ -33,6 +35,8 @@
 - ./api - хелперы для работы с API
 - ./configuration - конфигурации
   - config_provider - провайдер настроек
+- ./common - общие файлы
+  - helpers_common.py - файл-хелпер (используется для работы с текстом постов)
 - ./files - список файлов
   - video_story.mp4 - видео для публикации истории
 - ./testdata - провайдер тестовых данных
