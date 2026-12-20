@@ -36,7 +36,7 @@ https://angelina-study-skypro.yonote.ru/share/350ba7da-96f5-4673-bc94-fa5cf77155
 - ./configuration - конфигурации
   - config_provider - провайдер настроек
 - ./common - общие файлы
-  - helpers_common.py - файл-хелпер (используется для работы с текстом постов)
+  - helpers_common.py - файл-хелпер (используется для работы с текстом постов и шкалой историй)
 - ./files - список файлов
   - video_story.mp4 - видео для публикации истории
 - ./testdata - провайдер тестовых данных

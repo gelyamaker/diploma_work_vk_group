@@ -78,11 +78,11 @@ class ManagePage(BasePage):
         return input_switch.get_attribute("aria-checked")
 
     @allure.step("Получить список выбранных разделов в Настройках без "
-                 "Контактов и Материалов")
+                 "Контактов")
     def get_checked_sections_list(self) -> list[str]:
         """
-        Возвращает список выбранных разделов в настройках (без Материалов и
-        Конактов, так как они отображаются в другой секции).
+        Возвращает список выбранных разделов в настройках (без Конактов, так
+        как они отображаются в другой секции).
 
         :return: list[str] —
             Список выбранных разделов (без Материалов и Конактов).
@@ -120,7 +120,9 @@ class ManagePage(BasePage):
         :return: list[str] — Список разделов на главной странице сообщества.
         """
         main_page_sections = []
-        selector = '//section[.//*[contains(., "Разделы")]]//a[@href]'
+        selector = ('//section[.//*[contains(., "Разделы")]]//a[@href] | '
+                    '//section[.//*[contains(., "Разделы")]]//div'
+                    '//*[@role="button"]')
         list_of_sections = self.wait.until(
             EC.visibility_of_all_elements_located((By.XPATH, selector)))
         for section in list_of_sections:
@@ -163,7 +165,7 @@ class ManagePage(BasePage):
             Список выбранных разделов, полученный после вызова метода
             get_checked_sections_list().
         """
-        if len(sections_list) > 6:
+        if len(sections_list) > 7:
             parent = '[role="dialog"]'
             scroller = self.wait.until(EC.presence_of_element_located(
                 (By.CSS_SELECTOR, f'{parent} .vkuiHorizontalScroll__host')))
@@ -184,7 +186,8 @@ class ManagePage(BasePage):
         selector = '[role="dialog"] .vkuiHorizontalScroll__inWrapper'
         parent_elem = self.wait.until(
             EC.visibility_of_element_located((By.CSS_SELECTOR, selector)))
-        list_of_sections = parent_elem.find_elements(By.TAG_NAME, 'a')
+        list_of_sections = parent_elem.find_elements(
+            By.CSS_SELECTOR, ':is(a, [role="button"])')
         for section in list_of_sections:
             add_info_sections.append(section.text)
         return add_info_sections
@@ -267,6 +270,9 @@ class ManagePage(BasePage):
 
         :return: str — Текст из секции, информирующей о типе сообщества.
         """
+        self.driver.execute_script(
+            "window.scrollTo({left: document.documentElement.scrollWidth, "
+            "top: 0, behavior: 'instant'});")
         section_selector = (
             f'//section[.//*[contains(text(), "{community_type}")]]')
         section = self.wait.until(

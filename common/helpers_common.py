@@ -1,5 +1,6 @@
 import re
 import allure
+from selenium.webdriver.remote.webelement import WebElement
 
 
 @allure.step("Нормализовать полученный текст")
@@ -31,3 +32,20 @@ def normalize_special_text(text: str) -> set[str]:
     """
     without_lonely_hash = re.sub(r"#(?![a-za-яё0-9_])", " ", text.lower())
     return set(without_lonely_hash.split())
+
+
+@allure.step("Нормализовать текст из спецсимволов")
+def get_translate_x(element: WebElement) -> float:
+    """
+    Извлекает первую координату из transform: translate3d(...).
+    Возвращает число (float) без единиц измерения.
+
+    :return: float  — Число без единиц измерения.
+    """
+    style = element.get_attribute("style") or ''
+    if not style:
+        raise ValueError("Не удалось извлечь style.")
+    match = re.search(r'translate3d\s*\(\s*([+-]?\d+(?:\.\d+)?)', style)
+    if not match:
+        raise ValueError(f"Не удалось извлечь X из style: {style!r}.")
+    return float(match.group(1))

@@ -63,13 +63,10 @@ def check_section_is_selected(section_name: str, act_checkbox: str,
     :param exp_checkbox: str — Ожидаемое значение включения раздела.
     """
     is_checked = 'выбран' if exp_checkbox else 'не выбран'
-    error_text = f"Ожидаемый результат '{exp_checkbox}', " \
-                 f"фактический результат: '{act_checkbox}'"
     with allure.step(f"Проверить, что раздел '{section_name}' {is_checked}"):
-        if exp_checkbox:
-            assert act_checkbox, error_text
-        else:
-            assert not act_checkbox, error_text
+        assert act_checkbox == exp_checkbox, (
+            f"Ожидаемый результат '{exp_checkbox}', "
+            f"фактический результат: '{act_checkbox}'")
 
 
 def check_is_section_visible(add_info_sections: list, section_name: str,

@@ -94,8 +94,8 @@ class MainPostPage(BasePage):
     @allure.step("Нажать кнопку 'Опубликовать'")
     def click_publish_button(self, all_post_text: str):
         """
-        Нажимает на кнопку 'Опубликовать'.
-        all_post_text: str) -> str:
+        Нажимает на кнопку 'Опубликовать'. Ожидает закрытие окна публикации и
+        появление текста поста.
 
         :param all_post_text: str — Текст созданного поста.
         """

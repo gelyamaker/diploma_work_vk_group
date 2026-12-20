@@ -5,6 +5,8 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.wait import WebDriverWait
+
+from common.helpers_common import get_translate_x
 from pages.base_page import BasePage
 
 
@@ -21,18 +23,17 @@ class MainStoryPage(BasePage):
 
         :return: WebElement — Веб-элемент выпадающего меню.
         """
-        avatar_selector = 'div[id^="community_avatar"]>div'
+        avatar_selector = 'div[id^="community_avatar"]'
         self.wait.until(EC.element_to_be_clickable(
             (By.CSS_SELECTOR, avatar_selector))).click()
 
         dropdown_menu_selector = ('//*[@role="dialog"][.//*[@role="button"]'
-                                  '[.//span[contains(., "Смотреть")]]]')
+                                  '[.//span[contains(., "Новая история")]]]')
         dropdown_menu = self.wait.until(EC.visibility_of_element_located(
             (By.XPATH, dropdown_menu_selector)))
         return dropdown_menu
 
-    @allure.step("Кликнуть на кнопку 'Новая история' "
-                 "или 'Смотреть истории'")
+    @allure.step("Кликнуть на кнопку 'Новая история'")
     def click_new_story(self) -> None:
         """
         Нажимает на кнопку 'Новая история'.
@@ -42,25 +43,29 @@ class MainStoryPage(BasePage):
         self.wait.until(EC.element_to_be_clickable(
             (By.XPATH, watch_story_selector))).click()
 
+        self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR, '[aria-label="Редактор историй"]')))
+
     @allure.step("Кликнуть на кнопку 'Выбрать фон'")
     def click_choose_background(self):
         """
         Нажимает на кнопку 'Выбрать фон'.
         """
-        choose_background_selector = (
-            '//*[@class="vkuiButton__content"][contains(., "Выбрать фон")]')
         self.wait.until(EC.element_to_be_clickable(
-            (By.XPATH, choose_background_selector))).click()
+            (By.XPATH, '//button[contains(., "Выбрать фон")]'))).click()
+
+        self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR, '[data-material-state="ready"]')))
 
     @allure.step("Кликнуть на кнопку 'Опубликовать'")
     def click_publish_button(self):
         """
         Нажимает на кнопку 'Опубликовать'.
         """
-        publish_selector = (
-            '//*[@class="vkuiButton__content"][contains(., "Опубликовать")]')
         self.wait.until(EC.element_to_be_clickable(
-            (By.XPATH, publish_selector))).click()
+            (By.XPATH, '//button[contains(., "Опубликовать")]'))).click()
+        self.wait.until(EC.invisibility_of_element_located(
+            (By.CSS_SELECTOR, '[aria-label="Редактор историй"]')))
 
     @allure.step("Получить кольцо историй сообщества")
     def get_story_ring(self) -> WebElement | None:
@@ -126,8 +131,7 @@ class MainStoryPage(BasePage):
         progress_bar_selector = '[role="button"]:not([aria-label]) div[style]'
         progress_bar = story_content.find_element(
             By.CSS_SELECTOR, progress_bar_selector)
-        style = progress_bar.get_attribute('style')
-        progress_bar_start = int(style[23:-13]) if style else None
+        progress_bar_start = get_translate_x(progress_bar)
 
         avatar_selector = f'[href$="{short_name}"] img'
         avatar = story_content.find_element(By.CSS_SELECTOR, avatar_selector)
@@ -141,7 +145,7 @@ class MainStoryPage(BasePage):
         volume_selector = ('//*[@aria-label="Карточка историй"]'
                            '//button[.//span[contains(., "звук")]]')
         try:
-            volume = WebDriverWait(self.driver, 3).until(
+            volume = WebDriverWait(self.driver, 2).until(
                 EC.visibility_of_element_located(
                     (By.XPATH, volume_selector)))
         except TimeoutException:
@@ -165,8 +169,7 @@ class MainStoryPage(BasePage):
 
         progress_bar = story_content.find_element(
             By.CSS_SELECTOR, progress_bar_selector)
-        style = progress_bar.get_attribute('style')
-        progress_bar_finish = int(style[23:-13]) if style else None
+        progress_bar_finish = get_translate_x(progress_bar)
 
         info = {
             "story_content": story_content,
@@ -197,10 +200,9 @@ class MainStoryPage(BasePage):
             (By.XPATH, button_selector)))
         ActionChains(self.driver).move_to_element(button).click().perform()
 
-        dropdown_menu_selector = ('//*[@role="dialog"][.//*[@role="button"]'
-                                  '[.//span[contains(., "Удалить")]]]')
         dropdown_menu = self.wait.until(EC.visibility_of_element_located(
-            (By.XPATH, dropdown_menu_selector)))
+            (By.XPATH,
+             '//*[@role="button"][.//span[contains(., "Удалить")]]')))
         return dropdown_menu
 
     @allure.step("Кликнуть на кнопку 'Удалить историю'")
@@ -229,3 +231,7 @@ class MainStoryPage(BasePage):
         delete_selector = '//button[.//span[contains(., "Продолжить")]]'
         self.wait.until(EC.element_to_be_clickable(
             (By.XPATH, delete_selector))).click()
+        self.wait.until(EC.invisibility_of_element_located(
+            (By.CSS_SELECTOR, '[aria-label="Удалить историю?"]')))
+        self.wait.until(EC.invisibility_of_element_located(
+            (By.CSS_SELECTOR, '[aria-label="Карточка историй"]')))

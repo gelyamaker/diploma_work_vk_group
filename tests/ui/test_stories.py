@@ -50,14 +50,10 @@ def test_delete_story_with_background(browser: WebDriver,
 
     progress_bar_start = story_info["progress_bar_start"]
     progress_bar_finish = story_info["progress_bar_finish"]
-    with allure.step("Убедиться, что индикаторы прогресса не пусты"):
-        assert (progress_bar_start is not None and
-                progress_bar_finish is not None), (
-            "Есть пустой индикатор прогресса")
-    if progress_bar_start is not None and progress_bar_finish is not None:
-        with allure.step("Убедиться, что индикатор прогресса заполняется"):
-            assert progress_bar_start < progress_bar_finish, (
-                "Индикатор прогресса не заполняется")
+    with allure.step("Убедиться, что индикатор прогресса заполняется"):
+        assert progress_bar_start < progress_bar_finish, (
+            f"Индикатор прогресса не заполняется: было {progress_bar_start}, "
+            f"стало {progress_bar_finish}")
 
     check_display_on_content(story_info["more_options"], content_type,
                              "кнопка '...'")

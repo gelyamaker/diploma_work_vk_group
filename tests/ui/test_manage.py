@@ -59,7 +59,7 @@ def test_change_sections_list(browser: WebDriver,
 
     main_page.click_sections_in_main_page()
     modal_window_label = main_page.get_label_additional_info()
-    exp_label = 'Подробная информация'
+    exp_label = 'О сообществе'
     with allure.step(f"Проверить, что открыто модальное окно '{exp_label}'"):
         assert modal_window_label == exp_label, (
             f"Ожидаемый результат '{exp_label}', "
@@ -182,6 +182,7 @@ def test_close_community(browser: WebDriver, browser_incognito: WebDriver,
             f"фактический результат: '{message_text}'")
 
     main_page_with_auth.back_to_main_page(short_name)
+    main_page_with_auth.refresh()
     check_end_of_url(main_page_with_auth, short_name)
     exp_section_text = "Закрытое сообщество"
     act_section_text = (
