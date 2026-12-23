@@ -1,0 +1,208 @@
+import allure
+from selenium.webdriver.common.by import By
+from selenium.webdriver.remote.webelement import WebElement
+from selenium.webdriver.support import expected_conditions as EC
+from pages.base_page import BasePage
+
+
+class NoAuthPage(BasePage):
+    """
+    Класс NoAuthPage содержит методы для работы с главной страницей сообщества
+    от неавторизованного пользователя.
+    Наследует все методы класса BasePage.
+    """
+    HEADER_SELECTOR = '[data-testid="group-header"]'
+    CONTENT_SELECTOR = 'div:has(>[data-testid="group-header"]) + div > div'
+    POSTS_AREA_SELECTOR = 'div:has(>div>[class="WallLegacy"]) #group_wall'
+
+    @allure.step("Открытие страницы сообщества")
+    def open_no_auth(self):
+        """
+        Открывает страницу сообщества через главную страницу.
+        """
+        self.driver.get(self.url)
+        self.wait.until(EC.presence_of_element_located(
+            (By.CSS_SELECTOR, self.HEADER_SELECTOR)))
+
+    @allure.step("Получить шапку сообщества")
+    def get_header(self) -> WebElement:
+        """
+        Получает веб-элемент шапки сообщества.
+
+        :return: WebElement — Веб-элемент шапки сообщества.
+        """
+        header = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR, self.HEADER_SELECTOR)))
+        return header
+
+    @allure.step("Получить ссылку на аватар сообщества или "
+                 "десктопное изображение в шапке сообщества")
+    def get_avatar_in_header(self) -> str:
+        """
+        Получает ссылку на аватар сообщества (фотографии или десктопоного
+        изображения).
+
+        :return: str — Ссылка на аватар сообщества.
+        """
+        avatar = self.wait.until(EC.presence_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.HEADER_SELECTOR} [id^="community_avatar"] > img')))
+        return avatar.get_attribute('src') or ''
+
+    @allure.step("Получить область обложки сообщества")
+    def get_cover_photo_area_in_header(self) -> WebElement:
+        """
+        Получает веб-элемент области для обложки сообщества (при отсутствии
+        обложки фон под цвет аватара замещает фото обложки).
+
+        :return: WebElement — Веб-элемент области для обложки сообщества.
+        """
+        cover_photo_area = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.HEADER_SELECTOR} [data-testid="communityheader_cover"]')))
+        return cover_photo_area
+
+    @allure.step("Получить название в шапке сообщества")
+    def get_title_in_header(self) -> str:
+        """
+        Получает название сообщества в шапке сообщества.
+
+        :return: str — Название сообщества.
+        """
+        title = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.HEADER_SELECTOR} [data-testid="group-name"]')))
+        return title.text
+
+    @allure.step("Получить количество подписчиков в шапке сообщества")
+    def get_subscribers_in_header(self) -> str:
+        """
+        Получает количество подписчиков в шапке сообщества.
+
+        :return: str — Количество подписчиков.
+        """
+        header_xpath = '//*[@data-testid="group-header"]'
+        subscribers = self.wait.until(EC.visibility_of_element_located(
+            (By.XPATH, f'{header_xpath}//*[contains(., "подписчик")][b]')))
+        return subscribers.text
+
+    def get_subscribe_button_in_header(self, btn_text: str) -> str:
+        """
+        Получает текст кнопки для подписки на сообщество в шапке сообщества.
+
+        :param btn_text: str —
+            Ожидаемый текст кнопки (для открытого сообщества - 'Подписаться',
+            для закрытого - 'Подать заявку' )
+
+        :return: str — Текст кнопки для подписки на сообщество.
+        """
+        with allure.step(f"Получить кнопку '{btn_text}' в шапке сообщества"):
+            subscribe_btn = self.wait.until(EC.visibility_of_element_located(
+                (By.XPATH, f'//button[contains(., "{btn_text}")]')))
+        return subscribe_btn.text
+
+    @allure.step("Получить основную часть сообщества")
+    def get_content(self) -> WebElement:
+        """
+        Получает веб-элемент основной части сообщества.
+
+        :return: WebElement — Веб-элемент основной части сообщества.
+        """
+        content = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR, self.CONTENT_SELECTOR)))
+        return content
+
+    @allure.step("Получить область постов сообщества слева в основной части "
+                 "сообщества")
+    def get_posts_area_in_content(self) -> WebElement:
+        """
+        Получает веб-элемент области постов в основной части сообщества.
+
+        :return: WebElement —
+            Веб-элемент области постов в основной части сообщества.
+        """
+        posts_area = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR, self.POSTS_AREA_SELECTOR)))
+        return posts_area
+
+    @allure.step("Получить информацию об отображении в области постов текста "
+                 "ссылки на посты сообщества и кнопки поиска постов")
+    def get_info_in_posts_area(self) -> list:
+        """
+        Получает список, состоящий из текста ссылки на посты сообщества и
+        кнопки поиска постов.
+
+        :return: list —
+            Список полученных элементов (текст ссылки на посты сообщества и
+            кнопка поиска постов).
+        """
+        posts_title_elem = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.POSTS_AREA_SELECTOR} [data-testid="tab_content_own"]')))
+        posts_title = posts_title_elem.text
+        search_button = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.POSTS_AREA_SELECTOR} .ui_tab_search_icon')))
+        return [posts_title, search_button]
+
+    @allure.step("Получить информацию о посте: отображение лайков, "
+                 "комментариев, даты публикации и блока комментариев")
+    def get_post_info_in_content(self, owner_id: int, post_id: int) -> list:
+        """
+        Получает список, состоящий из блока лайков, блока репостов, текста даты
+        публикации и блока комментариев.
+
+        :param owner_id: int — Идентификатор сообщества (со знаком -).
+        :param post_id: int — Идентификатор поста.
+
+        :return: list —
+            Список полученных элементов (блок лайков, блок репостов, текст
+            даты публикации и блок комментариев).
+        """
+        my_post = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.POSTS_AREA_SELECTOR} #post{owner_id}_{post_id}')))
+        likes_selector = '[aria-label="Отправить реакцию «Лайк»"]'
+        likes = my_post.find_element(By.CSS_SELECTOR, likes_selector)
+        reposts_selector = '[title="Поделиться"]'
+        reposts = my_post.find_element(By.CSS_SELECTOR, reposts_selector)
+        date_selector = '[data-testid="post_date_block_preview"]'
+        date = my_post.find_element(By.CSS_SELECTOR, date_selector).text
+        comments_block = my_post.find_elements(By.CLASS_NAME, 'reply')
+        comments = comments_block[0] if comments_block else None
+
+        return [likes, reposts, date, comments]
+
+    @allure.step("Получить подробную информацию о сообществе справа в "
+                 "основной части сообщества")
+    def get_add_info_in_content(self) -> WebElement:
+        """
+        Получает веб-элемент блока подробной информации в основной части
+        сообщества.
+
+        :return: WebElement — Веб-элемент блока подробной информации в основной
+        части сообщества.
+        """
+        add_info = self.wait.until(EC.visibility_of_element_located(
+            (By.CSS_SELECTOR,
+             f'{self.CONTENT_SELECTOR} [data-testid="group-info-more-info"]')))
+        return add_info
+
+    @allure.step("Получить тексты о невидимости постов в закрытом сообществе")
+    def get_closed_posts_text(self) -> list[str]:
+        """
+        Получает список, состоящий из строк, появляющихся в блоке постов
+        закрытого сообщества.
+
+        :return: list[str] —
+            Список полученных элементов (строки, появляющиеся в блоке постов
+            закрытого сообщества).
+        """
+        selector = '[data-testid="closed-group-block"]'
+        posts_section = self.wait.until(
+            EC.visibility_of_element_located((By.CSS_SELECTOR, selector)))
+        text1 = posts_section.find_element(
+            By.XPATH, '//span[contains(text(), "закрытое сообщество")]').text
+        text2 = posts_section.find_element(
+            By.CSS_SELECTOR, '[data-testid="placeholder_description"]').text
+        return [text1, text2]
