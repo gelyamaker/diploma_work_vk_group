@@ -42,6 +42,7 @@ def test_create_text_post(browser: WebDriver,
     settings_modal_box = main_page.click_next_button()
     check_display_on_screen(settings_modal_box, "окно настроек поста")
 
+    main_page.off_post_to_story()
     main_page.click_publish_button(text_to_write)
     check_end_of_url(main_page, short_name)
     created_post_id = main_page.get_created_post_id(owner_id)
@@ -105,6 +106,7 @@ def test_search_post_by_text_of_created_post(browser: WebDriver,
     text_to_write = "Это тестовый пост"
     main_page.write_text_to_post(text_to_write)
     main_page.click_next_button()
+    main_page.off_post_to_story()
     main_page.click_publish_button(text_to_write)
     created_post_id = main_page.get_created_post_id(owner_id)
     len_posts = len(main_page.get_no_scroll_post_ids(owner_id))

@@ -59,9 +59,10 @@ def test_change_sections_list(browser: WebDriver,
 
     main_page.click_sections_in_main_page()
     modal_window_label = main_page.get_label_additional_info()
-    exp_label = 'О сообществе'
+    # Название окна часто меняется, оставлено оба варианта
+    exp_label = ['О сообществе', 'Подробная информация']
     with allure.step(f"Проверить, что открыто модальное окно '{exp_label}'"):
-        assert modal_window_label == exp_label, (
+        assert modal_window_label in exp_label, (
             f"Ожидаемый результат '{exp_label}', "
             f"фактический результат: '{modal_window_label}'")
 

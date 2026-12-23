@@ -36,7 +36,7 @@ class BasePage:
         Открывает страницу сообщества через главную страницу.
         """
         self.driver.get(self.start_url)
-        self.wait.until(EC.presence_of_element_located(
+        self.wait.until(EC.visibility_of_element_located(
             (By.CSS_SELECTOR, '[href="/groups"]')))
         self.driver.get(self.url)
 

@@ -38,10 +38,10 @@ class MainStoryPage(BasePage):
         """
         Нажимает на кнопку 'Новая история'.
         """
-        watch_story_selector = (
+        new_story_selector = (
             '//*[@role="dialog"]//span[contains(., "Новая") and not(.//span)]')
         self.wait.until(EC.element_to_be_clickable(
-            (By.XPATH, watch_story_selector))).click()
+            (By.XPATH, new_story_selector))).click()
 
         self.wait.until(EC.visibility_of_element_located(
             (By.CSS_SELECTOR, '[aria-label="Редактор историй"]')))
@@ -154,10 +154,15 @@ class MainStoryPage(BasePage):
         more_options = story_content.find_element(
             By.XPATH, more_options_selector)
 
-        watch_stats_selector = ('[aria-label$="Нажмите, чтобы открыть '
-                                'полную статистику истории"]')
-        watch_stats = story_content.find_element(
+        watch_stats_selector = (
+            '[aria-label$="Нажмите, чтобы открыть полную статистику истории"]')
+        elems = story_content.find_elements(
             By.CSS_SELECTOR, watch_stats_selector)
+        if elems:
+            watch_stats = elems[0]
+        else:
+            watch_stats = story_content.find_element(
+                By.CSS_SELECTOR, 'div:has(>img):has(>span)')
 
         add_to_moment_selector = '[aria-label$="момент"]'
         add_to_moment = story_content.find_element(

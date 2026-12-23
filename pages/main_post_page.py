@@ -91,6 +91,22 @@ class MainPostPage(BasePage):
             self.POSTING_MODAL_BOX))
         return modal_box
 
+    @allure.step("Отключить тумблер 'Опубликовать в истории', если он включен")
+    def off_post_to_story(self):
+        """
+        Отключает тумблер "Опубликовать в истории", если он включен.
+        """
+        modal_box = '[aria-label="Форма постинга"]'
+
+        story_input = self.driver.find_elements(
+            By.CSS_SELECTOR, f'{modal_box} input')
+        if story_input:
+            story_checked = story_input[0].get_attribute('aria-checked')
+            if story_checked == "true":
+                self.wait.until(EC.element_to_be_clickable(
+                    (By.CSS_SELECTOR, f'{modal_box} label:has(>input)')
+                )).click()
+
     @allure.step("Нажать кнопку 'Опубликовать'")
     def click_publish_button(self, all_post_text: str):
         """

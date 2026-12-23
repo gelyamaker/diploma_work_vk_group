@@ -21,6 +21,8 @@ class NoAuthPage(BasePage):
         Открывает страницу сообщества через главную страницу.
         """
         self.driver.get(self.url)
+        self.wait.until(EC.presence_of_element_located(
+            (By.CSS_SELECTOR, self.HEADER_SELECTOR)))
 
     @allure.step("Получить шапку сообщества")
     def get_header(self) -> WebElement:

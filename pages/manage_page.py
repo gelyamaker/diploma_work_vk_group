@@ -1,7 +1,10 @@
 import allure
+from selenium.common import TimeoutException
 from selenium.webdriver import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.wait import WebDriverWait
+
 from pages.base_page import BasePage
 
 
@@ -11,8 +14,28 @@ class ManagePage(BasePage):
     сообществом от администратора группы.
     Наследует все методы класса BasePage.
     """
-    ACTIVE_MANAGE_MENU = (By.CSS_SELECTOR, '[data-sublist-id]:not(.unshown)')
-    SECTIONS_MENU = (By.ID, "ui_rmenu_sections")
+    # Локаторы записаны для разных интерфейсов: 'старый, новый' или
+    # 'старый | новый (с разными размерами экрана: широкий | узкий)'
+    RIGHT_COLUMN = (By.CSS_SELECTOR, '#narrow_column, div[role="main"]+div')
+    SECTIONS_MENU = (By.CSS_SELECTOR, '#ui_rmenu_sections, #sections')
+    actual_type_old = '//*[@class="idd_selected_value"]'
+    actual_type_parent = ('//*[@role="main"]'
+                          '//div[.//*[contains(., "Тип сообщества")]]')
+    CLICK_ACTUAL_TYPE = (
+        By.XPATH, f'{actual_type_old} | {actual_type_parent}/div[2]')
+    GET_ACTUAL_TYPE = (By.XPATH, f'{actual_type_old} | '
+                                 f'{actual_type_parent}//input |'
+                                 f'{actual_type_parent}//div[./select]'
+                                 '/div/span[normalize-space(text())]')
+    COMMUNITY_TYPES = (By.XPATH,
+                       '//*[@class="idd_item_name"] | '
+                       '//*[@role="option"]//div[contains(text(), "ое")] | '
+                       f'{actual_type_parent}//option[contains(., "ое")]')
+    SAVE_MAIN_INFO = (
+        By.XPATH, '//div[@class="page_block"]'
+                  '[.//*[contains(text(), "Основная информация")]]//button | '
+                  '//*[@type="submit"][.//*[contains(text(), "Сохранить")]]')
+    MESSAGE_TEXT = (By.CSS_SELECTOR, '.msg_text, .notifier_snackbar_text')
 
     @allure.step("Нажать на кнопку 'Управление'")
     def click_manage_button(self) -> None:
@@ -21,8 +44,7 @@ class ManagePage(BasePage):
         """
         self.wait.until(EC.element_to_be_clickable(
             (By.ID, "manage_menu_manage"))).click()
-        self.wait.until(EC.visibility_of_element_located(
-            (By.ID, "narrow_column")))
+        self.wait.until(EC.visibility_of_element_located(self.RIGHT_COLUMN))
 
     @allure.step("Получить текст активного элемента меню управления "
                  "после нажатия")
@@ -33,18 +55,19 @@ class ManagePage(BasePage):
 
         :return: str — Текст активного элемента меню управления.
         """
-        elems = self.driver.find_elements(
-            By.CSS_SELECTOR, '[aria-current="page"]')
+        elems = self.wait.until(EC.visibility_of_all_elements_located(
+            (By.CSS_SELECTOR, '[aria-current="page"]')))
         if elems:
             return elems[0].text
+        else:
+            elem = self.wait.until(EC.visibility_of_element_located(
+                (By.CSS_SELECTOR, '[data-sublist-id]:not(.unshown)')))
+            actual_tab_name = elem.get_attribute('data-sublist-id')
 
-        elem = self.wait.until(EC.visibility_of_element_located(
-            self.ACTIVE_MANAGE_MENU))
-        actual_tab_name = elem.get_attribute('data-sublist-id')
-
-        tab_selector = f'#ui_rmenu_{actual_tab_name} .ui_rmenu_label-text'
-        actual_tab = self.driver.find_element(By.CSS_SELECTOR, tab_selector)
-        return actual_tab.text
+            tab_selector = f'#ui_rmenu_{actual_tab_name} .ui_rmenu_label-text'
+            actual_tab = self.driver.find_element(
+                By.CSS_SELECTOR, tab_selector)
+            return actual_tab.text
 
     @allure.step("Нажать на кнопку 'Разделы'")
     def click_sections_in_manage(self) -> None:
@@ -85,7 +108,7 @@ class ManagePage(BasePage):
         как они отображаются в другой секции).
 
         :return: list[str] —
-            Список выбранных разделов (без Материалов и Конактов).
+            Список выбранных разделов (без Конактов).
         """
         checked_sections = []
         selector = '[role="listitem"]:has([aria-checked="true"])'
@@ -95,7 +118,7 @@ class ManagePage(BasePage):
         for section in list_of_sections:
             section_text = section.find_element(
                 By.CLASS_NAME, 'vkuiTypography__normalize').text.strip()
-            if section_text not in ['Контакты', 'Материалы']:
+            if section_text != 'Контакты':
                 checked_sections.append(section_text)
         return checked_sections
 
@@ -211,12 +234,16 @@ class ManagePage(BasePage):
         :return: list[str] — Список с названиями типов сообщества.
         """
         self.wait.until(EC.element_to_be_clickable(
-            (By.CLASS_NAME, 'idd_selected_value'))).click()
-        types_of_groups = []
+            self.CLICK_ACTUAL_TYPE)).click()
         elems = self.wait.until(EC.presence_of_all_elements_located(
-            (By.CLASS_NAME, 'idd_item_name')))
-        for elem in elems:
-            types_of_groups.append(elem.text)
+            self.COMMUNITY_TYPES))
+
+        labels = [elem.get_attribute('label') for elem in elems]
+        non_empty_labels = [label for label in labels if label is not None]
+
+        types_of_groups = (non_empty_labels or
+                           [elem.text or '' for elem in elems])
+
         return types_of_groups
 
     @allure.step("Выбрать тип сообщества {community_type}")
@@ -227,10 +254,23 @@ class ManagePage(BasePage):
         :param community_type: str —
             Название типа сообщества, который нужно выбрать.
         """
-        selector = (
-            f'//div[@class="idd_item_name"][text()="{community_type}"]')
-        self.wait.until(EC.element_to_be_clickable(
-            (By.XPATH, selector))).click()
+        try:
+            # Если отображен новый интерфейс на широком экране
+            new_selector = (
+                f'//*[@label="{community_type}"]'
+                f'//div[text()="{community_type}"]')
+            WebDriverWait(self.driver, 3).until(
+                EC.visibility_of_element_located((By.XPATH, new_selector)))
+            self.wait.until(EC.element_to_be_clickable(
+                (By.XPATH, new_selector))).click()
+        except TimeoutException:
+            # Локатор записан для интерфейсов: 'старый | новый (узкий экран)'
+            selector = (
+                f'//div[@class="idd_item_name"][text()="{community_type}"] | '
+                f'{self.actual_type_parent}//option[text()="{community_type}"]'
+            )
+            self.wait.until(EC.element_to_be_clickable(
+                (By.XPATH, selector))).click()
 
     @allure.step("Получить выбранный тип сообщества")
     def get_selected_type_of_community(self) -> str:
@@ -239,9 +279,14 @@ class ManagePage(BasePage):
 
         :return: str — Название выбранного типа сообщества.
         """
-        actual_type = self.wait.until(EC.visibility_of_element_located(
-            (By.CLASS_NAME, 'idd_selected_value')))
-        return actual_type.text
+        actual_type = self.wait.until(EC.presence_of_element_located(
+            self.GET_ACTUAL_TYPE))
+
+        tag = actual_type.tag_name.lower()
+        if tag == "input":
+            return actual_type.get_attribute('value') or ''
+        else:
+            return actual_type.text
 
     @allure.step("Нажать на кнопку 'Сохранить' в основной информации "
                  "сообщества")
@@ -252,13 +297,11 @@ class ManagePage(BasePage):
 
         :return: str — Текст сообщения об успешном сохранении изменений.
         """
-        selector = ('//div[@class="page_block"]'
-                    '[.//*[contains(text(), "Основная информация")]]//button')
         self.wait.until(EC.element_to_be_clickable(
-            (By.XPATH, selector))).click()
+            self.SAVE_MAIN_INFO)).click()
 
         elem = self.wait.until(EC.visibility_of_element_located(
-            (By.CLASS_NAME, 'msg_text')))
+            self.MESSAGE_TEXT))
         return elem.text
 
     @allure.step("Получить текст из секции, информирующей о типе сообщества")
@@ -270,9 +313,6 @@ class ManagePage(BasePage):
 
         :return: str — Текст из секции, информирующей о типе сообщества.
         """
-        self.driver.execute_script(
-            "window.scrollTo({left: document.documentElement.scrollWidth, "
-            "top: 0, behavior: 'instant'});")
         section_selector = (
             f'//section[.//*[contains(text(), "{community_type}")]]')
         section = self.wait.until(
