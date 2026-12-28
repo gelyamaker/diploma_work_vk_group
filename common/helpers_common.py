@@ -34,7 +34,7 @@ def normalize_special_text(text: str) -> set[str]:
     return set(without_lonely_hash.split())
 
 
-@allure.step("Нормализовать текст из спецсимволов")
+@allure.step("Извлечь координату X из transform")
 def get_translate_x(element: WebElement) -> float:
     """
     Извлекает первую координату из transform: translate3d(...).
