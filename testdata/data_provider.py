@@ -1,7 +1,8 @@
 import json
+from configuration.paths import TEST_DATA_PATH
 
 
-my_file = open('test_data.json')
+my_file = open(TEST_DATA_PATH)
 global_data = json.load(my_file)
 
 

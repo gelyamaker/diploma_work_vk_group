@@ -2,6 +2,8 @@ import requests
 import allure
 from datetime import datetime
 from requests import Response
+from pathlib import Path
+from configuration.paths import VIDEO_STORY_PATH
 
 
 class VkApi:
@@ -71,15 +73,15 @@ class VkApi:
     @allure.step("Передача файла (видео) в историю")
     def transfer_video_file(self, upload_url: str) -> Response:
         """
-        Получает адрес сервера для загрузки видео в историю.
+        Передает видеофайл в историю.
 
         :param upload_url: str — Адрес, по которому нужно загрузить видео.
 
         :return: Response — Тело ответа в формате Response.
         """
-        with open("files/video_story.mp4", "rb") as f:
+        with open(VIDEO_STORY_PATH, "rb") as f:
             my_files = {
-                "video_file": ("video_story.mp4", f, "video/mp4")
+                "video_file": (Path(VIDEO_STORY_PATH).name, f, "video/mp4")
             }
             resp = requests.post(upload_url, files=my_files)
         return resp
