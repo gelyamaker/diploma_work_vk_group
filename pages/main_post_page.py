@@ -442,10 +442,16 @@ class MainPostPage(BasePage):
                                 all_post_text |= tokenize_text(track_name)
                                 all_special_text |= normalize_special_text(
                                     track_name)
+
                     post_text = my_post.find_elements(
-                        By.CSS_SELECTOR, '[id^="text"] .vkit-0wZYbU')
+                        By.CSS_SELECTOR, '[id^="text"]')
                     if post_text:
-                        my_text = post_text[0].text
+                        show_more = my_post.find_elements(
+                            By.CSS_SELECTOR, '[data-id="showMoreButton"]')
+                        if show_more:
+                            show_more[0].click()
+                        my_text = my_post.find_element(
+                            By.CSS_SELECTOR, '[id^="text"]').text
                         all_post_text |= tokenize_text(my_text)
                         all_special_text |= normalize_special_text(my_text)
 
