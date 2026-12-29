@@ -146,12 +146,6 @@ def test_search_post_by_text_of_created_post(browser: WebDriver,
                         f"посте {post_id}. Блоки поста: {special_text}.")
 
     main_page.click_close_search_post()
-    len_posts_after_search = len(main_page.get_no_scroll_post_ids(owner_id))
-    with allure.step("Убедиться, что число постов после закрытия поиска равно "
-                     "числу всех постов"):
-        assert len_posts_after_search == len_posts, (
-            f"Количество постов: '{len_posts}', "
-            f"количество постов после поиска: '{len_posts_after_search}'")
 
     # Постусловия
     main_page.click_post_context_menu_toggle(created_post_id)

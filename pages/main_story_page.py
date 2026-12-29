@@ -87,10 +87,12 @@ class MainStoryPage(BasePage):
 
     @allure.step("Кликнуть на кнопку 'Смотреть историю' "
                  "или 'Смотреть истории'")
-    def click_watch_story(self) -> WebElement:
+    def click_watch_story(self, title: str) -> WebElement:
         """
         Нажимает на кнопку 'Смотреть историю' или 'Смотреть истории' (если
         она не одна). Получает веб-элемент окна просмотра истории.
+
+        :param title: str — Название сообщества.
 
         :return: WebElement — Веб-элемент окна просмотра истории.
         """
@@ -99,7 +101,7 @@ class MainStoryPage(BasePage):
         self.wait.until(EC.element_to_be_clickable(
             (By.XPATH, watch_story_selector))).click()
 
-        story_watcher_selector = '[aria-label="Карточка историй"]'
+        story_watcher_selector = f'[aria-label="{title}"]'
         story_watcher = self.wait.until(EC.visibility_of_element_located(
             (By.CSS_SELECTOR, story_watcher_selector)))
         return story_watcher
@@ -108,7 +110,7 @@ class MainStoryPage(BasePage):
     @allure.step("Получить информацию об истории: отображение и заполнение "
                  "индикатора прогресса, информации о сообществе, кнопок "
                  "громкости (для видео), действий с историей, ")
-    def get_story_info(self, short_name: str) -> dict:
+    def get_story_info(self, short_name: str, title: str) -> dict:
         """
         Получает словарь, состоящий из следующих элементов:
             - содержимое истории;
@@ -121,10 +123,11 @@ class MainStoryPage(BasePage):
             - кнопок “Добавить в момент” и “Поделиться”.
 
         :param short_name: str — Короткое имя сообщества.
+        :param title: str — Название сообщества.
 
         :return: dict — Словарь с полученными элементами в значениях.
         """
-        story_content_selector = '[aria-label="Карточка историй"]'
+        story_content_selector = f'[aria-label="{title}"]'
         story_content = self.wait.until(EC.visibility_of_element_located(
             (By.CSS_SELECTOR, story_content_selector)))
 
@@ -142,7 +145,7 @@ class MainStoryPage(BasePage):
         title = title_element.text
         title_link = title_element.get_attribute('href')
 
-        volume_selector = ('//*[@aria-label="Карточка историй"]'
+        volume_selector = (f'//*[@aria-label="{title}"]'
                            '//button[.//span[contains(., "звук")]]')
         try:
             volume = WebDriverWait(self.driver, 2).until(
@@ -192,14 +195,16 @@ class MainStoryPage(BasePage):
         return info
 
     @allure.step("Кликнуть на кнопку '...'")
-    def click_more_options(self) -> WebElement:
+    def click_more_options(self, title: str) -> WebElement:
         """
         Нажимает на кнопку '...' для открытия выпадающего меню действий с
         историей. Получает веб-элемент выпадающего меню действий с историей.
 
+        :param title: str — Название сообщества.
+
         :return: WebElement — Веб-элемент выпадающего меню.
         """
-        button_selector = ('//*[@aria-label="Карточка историй"]'
+        button_selector = (f'//*[@aria-label="{title}"]'
                            '//button[.//span[contains(., "menu")]]')
         button = self.wait.until(EC.element_to_be_clickable(
             (By.XPATH, button_selector)))
@@ -229,9 +234,11 @@ class MainStoryPage(BasePage):
         return modal_box
 
     @allure.step("Кликнуть на кнопку 'Продолжить'")
-    def confirm_delete_story(self):
+    def confirm_delete_story(self, title: str):
         """
         Нажимает на кнопку 'Продолжить' для подтверждения удаления истории.
+
+        :param title: str — Название сообщества.
         """
         delete_selector = '//button[.//span[contains(., "Продолжить")]]'
         self.wait.until(EC.element_to_be_clickable(
@@ -239,4 +246,4 @@ class MainStoryPage(BasePage):
         self.wait.until(EC.invisibility_of_element_located(
             (By.CSS_SELECTOR, '[aria-label="Удалить историю?"]')))
         self.wait.until(EC.invisibility_of_element_located(
-            (By.CSS_SELECTOR, '[aria-label="Карточка историй"]')))
+            (By.CSS_SELECTOR, f'[aria-label="{title}"]')))

@@ -39,10 +39,10 @@ def test_delete_story_with_background(browser: WebDriver,
     dropdown_menu = main_page.click_community_avatar()
     check_display_on_screen(dropdown_menu, 'выпадающее меню')
 
-    story_watcher = main_page.click_watch_story()
+    story_watcher = main_page.click_watch_story(title)
     check_display_on_screen(story_watcher, 'окно просмотра истории')
 
-    story_info = main_page.get_story_info(short_name)
+    story_info = main_page.get_story_info(short_name, title)
     content_type = 'истории'
     check_display_on_content(story_info["story_content"], content_type,
                              'блок с содержимым истории')
@@ -64,13 +64,13 @@ def test_delete_story_with_background(browser: WebDriver,
     check_display_on_content(story_info["share"], content_type,
                              "кнопка 'Поделиться'")
 
-    dropdown_menu = main_page.click_more_options()
+    dropdown_menu = main_page.click_more_options(title)
     check_display_on_screen(dropdown_menu, 'выпадающее меню')
 
     modal_delete_story = main_page.click_delete_story()
     check_display_on_screen(modal_delete_story, 'окно удаления истории')
 
-    main_page.confirm_delete_story()
+    main_page.confirm_delete_story(title)
     main_page.refresh()
     check_end_of_url(main_page, short_name)
     story_ring = main_page.get_story_ring()
